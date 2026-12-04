@@ -85,6 +85,7 @@ const TODAYS = TODAY - 12 >= BRK ? [TODAY - 12, TODAY] : [TODAY];
 
 function gridHTML() {
   let g = `<div class="pz" style="width:${P(0)}%"></div><div class="cz" style="width:${P(BRK)}%"></div>`;
+  if (OPTS.pick) for (let m = 0; m < 12; m++) g += `<div class="mc" data-m="${m}" style="left:${P(m)}%;width:${P(m + 1) - P(m)}%"></div>`;
   for (let i = BRK + 1; i <= MAX; i++) g += `<div class="g${i === 0 ? ' yr' : ''}" style="left:${P(i)}%"></div>`;
   TODAYS.forEach(v => g += `<div class="td" style="left:${P(v)}%"></div>`);
   return g;
@@ -125,6 +126,7 @@ function render(data, opts = {}) {
   yrs.querySelectorAll('.tdl').forEach(e => e.remove());
   TODAYS.forEach((v, n) => yrs.insertAdjacentHTML('beforeend', `<span class="tdl" style="left:${P(v)}%">Today</span>`));
   document.getElementById('tk').innerHTML = tk;
+  if (OPTS.pick) pickerHTML();
   wire();
   if (OPTS.alwaysOpen) document.querySelectorAll('.r').forEach(r => setOpen(r, true));
 }
@@ -246,6 +248,70 @@ function wire() {
       show(ri, u < CW ? MIN + u / CW * (BRK - MIN) : BRK + (u - CW));
     });
   });
+}
+
+/* Month picker (Seasons page): click trip-year months in the top row, or drag across them.
+   Trips with a season in any picked month stay bright; shoulder-only ones are a little faded, the rest dimmed. */
+const PICK = new Set();
+function pickerHTML() {
+  document.querySelector('.ax.mp')?.remove();
+  let tk = '';
+  for (let m = 0; m < 12; m++) tk += `<button type="button" class="pm" data-m="${m}" style="left:${P(m)}%;width:${P(m + 1) - P(m)}%" aria-pressed="false">${MN[m]}</button>`;
+  document.getElementById('rows').insertAdjacentHTML('beforebegin',
+    `<div class="ax mp"><div class="mph">Pick months</div><div class="tk">${tk}</div><div class="mps"><span id="mpOut"></span><button type="button" class="mpx" id="mpClear" hidden>Clear</button></div></div>`);
+  let drag = null; // {from, on}: start month, and whether the drag adds or removes
+  const set = (m, on) => on ? PICK.add(m) : PICK.delete(m);
+  const btns = [...document.querySelectorAll('.pm')];
+  btns.forEach(b => {
+    const m = +b.dataset.m;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); drag = { from: m, on: !PICK.has(m), was: new Set(PICK) }; set(m, drag.on); applyPick(); });
+    b.addEventListener('pointerenter', () => {
+      if (!drag) return;
+      PICK.clear(); drag.was.forEach(x => PICK.add(x));
+      for (let i = Math.min(drag.from, m); i <= Math.max(drag.from, m); i++) set(i, drag.on);
+      applyPick();
+    });
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(m, !PICK.has(m)); applyPick(); } });
+  });
+  // touch: pointerenter doesn't fire on other buttons while the finger is down, so find the month under it
+  document.querySelector('.mp .tk').addEventListener('pointermove', e => {
+    if (!drag || e.pointerType !== 'touch') return;
+    document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm')?.dispatchEvent(new PointerEvent('pointerenter'));
+  });
+  window.addEventListener('pointerup', () => drag = null);
+  document.getElementById('mpClear').addEventListener('click', () => { PICK.clear(); applyPick(); });
+  applyPick();
+}
+function matchOf(t) {
+  const hit = t.seasons.filter(s => [...PICK].some(m => s.a < m + 1 && s.b > m));
+  return hit.some(s => s.type === 'peak') ? 'peak' : hit.length ? 'shoulder' : null;
+}
+// "Jun", "Jun–Aug", "Jan, Jun–Jul"
+function monthsText() {
+  const ms = [...PICK].sort((a, b) => a - b), out = [];
+  ms.forEach(m => { const last = out[out.length - 1]; if (last && last[1] === m - 1) last[1] = m; else out.push([m, m]); });
+  return out.map(([a, b]) => a === b ? MN[a] : MN[a] + '–' + MN[b]).join(', ');
+}
+function applyPick() {
+  const on = PICK.size > 0;
+  document.querySelectorAll('.pm').forEach(b => { const p = PICK.has(+b.dataset.m); b.classList.toggle('on', p); b.setAttribute('aria-pressed', p); });
+  document.querySelectorAll('.mc').forEach(c => c.classList.toggle('on', PICK.has(+c.dataset.m)));
+  let peak = 0, sh = 0;
+  document.querySelectorAll('#rows .r').forEach(row => {
+    const k = on ? matchOf(TRIPS[+row.dataset.r]) : 'peak';
+    if (on) k === 'peak' ? peak++ : k === 'shoulder' ? sh++ : 0;
+    row.classList.toggle('mx', !k); row.classList.toggle('msh', k === 'shoulder');
+  });
+  // an area heading fades when none of its trips match
+  document.querySelectorAll('#rows .gh').forEach(h => {
+    let n = h.nextElementSibling, any = false;
+    while (n && !n.classList.contains('gh')) { if (!n.classList.contains('mx')) any = true; n = n.nextElementSibling; }
+    h.classList.toggle('mx', on && !any);
+  });
+  document.getElementById('mpOut').innerHTML = on
+    ? `<b>${monthsText()}</b> · ${peak} peak${sh ? `, ${sh} shoulder` : ''}`
+    : 'Click a month, or drag across several';
+  document.getElementById('mpClear').hidden = !on;
 }
 
 window.addEventListener('resize', () => document.querySelectorAll('.r.open').forEach(r => setOpen(r, true)));
