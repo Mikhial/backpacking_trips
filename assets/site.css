@@ -192,21 +192,19 @@ table.trips tr.grp td { background: var(--surface-hi); font-size: 11px; font-wei
   .tk { position: relative; height: 20px; font-size: 11px; color: var(--muted); }
   .tk span { position: absolute; top: 5px; transform: translateX(-50%); }
   .tk span.p { color: var(--faint); }
-  /* Month picker (Seasons page) */
-  .mp { border-top: 0; margin-bottom: 4px; }
-  .mp .mph { padding: 5px 8px 0 4px; font-size: 11px; color: var(--faint); }
-  .mp .tk { height: 24px; }
-  .mp .pm { position: absolute; top: 0; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--muted); font-size: 11px; cursor: pointer; touch-action: none; user-select: none; }
-  .mp .pm:hover { background: var(--btn-hover); color: var(--fg); }
-  .mp .pm.on { background: var(--fix); color: var(--surface); font-weight: 600; }
-  .mps { padding-left: 12px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .mps b { color: var(--fg); font-weight: 600; }
-  .mps .mpx { font-size: 12px; padding: 1px 8px; }
+  /* Month filter (Seasons page) */
+  .mf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .mf .mfl { font-weight: 600; color: var(--fg); }
+  .mf .pms { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mf .pm { font-size: 13px; padding: 4px 9px; border-radius: 999px; touch-action: none; user-select: none; }
+  .mf .pm.on { background: var(--fix); border-color: var(--fix); color: var(--surface); }
+  .mf .mpx { font-size: 13px; padding: 4px 10px; }
   .mc { position: absolute; top: 0; bottom: 0; background: var(--fix); opacity: 0; pointer-events: none; transition: opacity .15s; }
   .mc.on { opacity: .09; }
-  .r, .gh { transition: height .18s ease, background .18s ease, opacity .15s; }
-  .r.msh { opacity: .62; } .r.mx { opacity: .28; } .gh.mx { opacity: .4; }
-  .r.msh:hover, .r.mx:hover, .r.open { opacity: 1; }
+  .r { transition: height .18s ease, background .18s ease, opacity .15s; }
+  .r.msh { opacity: .62; } .r.msh:hover, .r.msh.open { opacity: 1; }
+  .r.mx, .gh.mx { display: none; }
+  .gh.first { border-top: 0; padding-top: 4px; }
   .lg { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 12px; }
   .lg > span { display: flex; align-items: center; gap: 6px; }
   .sw { display: inline-block; border-radius: 2px; }
