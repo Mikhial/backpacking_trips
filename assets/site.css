@@ -197,15 +197,18 @@ table.trips tr.grp td { background: var(--surface-hi); font-size: 11px; font-wei
   .mfw { position: relative; display: flex; align-items: center; }
   .mf .mfb { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 5px 10px; }
   .mf .mfb svg { color: var(--faint); }
-  .mf .mfb.on { border-color: var(--fix); color: var(--fix); font-weight: 600; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  .mf .mpx { font-size: 15px; line-height: 1; padding: 5px 9px 6px; margin-left: -1px; border-color: var(--fix); color: var(--fix); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .mf .mfb.on { border-color: var(--fix); color: var(--fix); font-weight: 600; }
+  .mf .mpx { font-size: 13px; padding: 5px 4px; margin-left: 6px; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+  .mf .mpx:hover { color: var(--fg); }
   .mpop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 10px; width: 232px; }
   .pmg { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 4px; }
   .mpop .pm { font-size: 13px; padding: 7px 0; border: 0; border-radius: 6px; background: none; color: var(--fg); touch-action: none; user-select: none; }
   .mpop .pm:hover { background: var(--btn-hover); }
   .mpop .pm.on { background: var(--fix); color: var(--surface); font-weight: 600; }
   .mpop .pm.jl { border-top-left-radius: 0; border-bottom-left-radius: 0; } .mpop .pm.jr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  .mph { margin-top: 8px; font-size: 11px; color: var(--faint); text-align: center; }
+  .mph { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--faint); }
+  .mpop .mpc { font-size: 12px; padding: 3px 9px; }
+  .mpop .mpc:disabled { color: var(--faint); cursor: default; background: none; }
   .mc { position: absolute; top: 0; bottom: 0; background: var(--fix); opacity: 0; pointer-events: none; transition: opacity .15s; }
   .mc.on { opacity: .09; }
   .r { transition: height .18s ease, background .18s ease, opacity .15s; }
