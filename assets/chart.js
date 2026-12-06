@@ -85,6 +85,7 @@ const TODAYS = TODAY - 12 >= BRK ? [TODAY - 12, TODAY] : [TODAY];
 
 function gridHTML() {
   let g = `<div class="pz" style="width:${P(0)}%"></div><div class="cz" style="width:${P(BRK)}%"></div>`;
+  if (OPTS.pick) for (let m = 0; m < 12; m++) g += `<div class="mc" data-m="${m}" style="left:${P(m)}%;width:${P(m + 1) - P(m)}%"></div>`;
   for (let i = BRK + 1; i <= MAX; i++) g += `<div class="g${i === 0 ? ' yr' : ''}" style="left:${P(i)}%"></div>`;
   TODAYS.forEach(v => g += `<div class="td" style="left:${P(v)}%"></div>`);
   return g;
@@ -125,6 +126,7 @@ function render(data, opts = {}) {
   yrs.querySelectorAll('.tdl').forEach(e => e.remove());
   TODAYS.forEach((v, n) => yrs.insertAdjacentHTML('beforeend', `<span class="tdl" style="left:${P(v)}%">Today</span>`));
   document.getElementById('tk').innerHTML = tk;
+  if (OPTS.pick) pickerHTML();
   wire();
   if (OPTS.alwaysOpen) document.querySelectorAll('.r').forEach(r => setOpen(r, true));
 }
@@ -246,6 +248,96 @@ function wire() {
       show(ri, u < CW ? MIN + u / CW * (BRK - MIN) : BRK + (u - CW));
     });
   });
+}
+
+/* Month filter (Seasons page): one button in the page heading opens a small month grid, like a date picker.
+   One run of months (Dec–Feb counts): drag across months, or click the first month, then the last.
+   Only trips with a season in any picked month are listed;
+   shoulder-only ones are a little faded. */
+const PICK = new Set();
+let PEAK_ONLY = false; // the grid's "Peak only" choice: hide trips that are only in shoulder season then
+let RUN = null; // the picked run: {s: first month, n: how many}; PICK holds its months
+function pickRun(r) { RUN = r; PICK.clear(); if (r) for (let i = 0; i < r.n; i++) PICK.add((r.s + i) % 12); applyPick(); }
+// the run from a to b the short way round (Dec then Feb = Dec–Feb; Jun then Mar = Mar–Jun)
+const shortRun = (a, b) => { const f = (b - a + 12) % 12; return f <= 6 ? { s: a, n: f + 1 } : { s: b, n: 12 - f + 1 }; };
+// a click: with one month picked, another month ends the run there (clicking it again clears); otherwise it starts a new run
+const clickMonth = m => !RUN || RUN.n > 1 ? pickRun({ s: m, n: 1 }) : RUN.s === m ? pickRun(null) : pickRun(shortRun(RUN.s, m));
+function pickerHTML() {
+  document.querySelector('.mf')?.remove();
+  let cells = '';
+  for (let m = 0; m < 12; m++) cells += `<button type="button" class="pm" data-m="${m}" aria-pressed="false">${MN[m]}</button>`;
+  const host = document.querySelector('.pagehead') || document.querySelector('.chart-card');
+  host.insertAdjacentHTML(host.classList.contains('pagehead') ? 'beforeend' : 'beforebegin',
+    `<div class="mf"><div class="mfw">` +
+    `<button type="button" class="mfb" id="mfBtn" aria-haspopup="true" aria-expanded="false"><span id="mfTxt">Any month</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>` +
+    `<button type="button" class="mpx" id="mpClear" hidden>Clear</button>` +
+    `<div class="mpop" id="mfPop" hidden><div class="mpk" role="group" aria-label="Which seasons count">` +
+    `<button type="button" data-p="0" aria-pressed="true">Peak + shoulder</button><button type="button" data-p="1" aria-pressed="false">Peak only</button></div>` +
+    `<div class="pmg">${cells}</div></div></div></div>`);
+  const btn = document.getElementById('mfBtn'), pop = document.getElementById('mfPop'), wrap = document.querySelector('.mfw');
+  pop.querySelectorAll('.mpk button').forEach(b => b.addEventListener('click', () => { PEAK_ONLY = b.dataset.p === '1'; applyPick(); }));
+  const openPop = on => { pop.hidden = !on; btn.setAttribute('aria-expanded', on); };
+  btn.addEventListener('click', () => openPop(pop.hidden));
+  document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) openPop(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { openPop(false); btn.focus(); } });
+  // a drag picks the months it crosses, in grid order, replacing what was picked; a press without moving is a click
+  let drag = null; // {from, moved}
+  pop.querySelectorAll('.pm').forEach(b => {
+    const m = +b.dataset.m;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); drag = { from: m, moved: false }; });
+    b.addEventListener('pointerenter', () => {
+      if (!drag || (!drag.moved && m === drag.from)) return;
+      drag.moved = true;
+      pickRun({ s: Math.min(drag.from, m), n: Math.abs(m - drag.from) + 1 });
+    });
+    b.addEventListener('pointerup', () => { if (drag && !drag.moved && m === drag.from) clickMonth(m); });
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickMonth(m); } });
+  });
+  // touch: pointerenter doesn't fire on other buttons while the finger is down, so find the month under it
+  pop.addEventListener('pointermove', e => {
+    if (!drag || e.pointerType !== 'touch') return;
+    document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm')?.dispatchEvent(new PointerEvent('pointerenter'));
+  });
+  window.addEventListener('pointerup', () => drag = null);
+  document.getElementById('mpClear').addEventListener('click', () => { pickRun(null); openPop(false); });
+  applyPick();
+}
+function matchOf(t) {
+  const hit = t.seasons.filter(s => [...PICK].some(m => s.a < m + 1 && s.b > m));
+  return hit.some(s => s.type === 'peak') ? 'peak' : hit.length ? 'shoulder' : null;
+}
+// "Jun", "Jun–Aug", "Dec–Feb"
+const monthsText = () => !RUN ? '' : RUN.n === 1 ? MN[RUN.s] : RUN.n === 12 ? 'All year' : MN[RUN.s] + '–' + MN[(RUN.s + RUN.n - 1) % 12];
+function applyPick() {
+  const on = PICK.size > 0;
+  document.querySelectorAll('.pm').forEach(b => { const p = PICK.has(+b.dataset.m); b.classList.toggle('on', p); b.setAttribute('aria-pressed', p); });
+  document.querySelectorAll('.mc').forEach(c => c.classList.toggle('on', PICK.has(+c.dataset.m)));
+  let any = false;
+  document.querySelectorAll('#rows .r').forEach(row => {
+    let k = on ? matchOf(TRIPS[+row.dataset.r]) : 'peak';
+    if (PEAK_ONLY && k === 'shoulder') k = null;
+    if (k) any = true;
+    row.classList.toggle('mx', !k); row.classList.toggle('msh', k === 'shoulder');
+  });
+  // an area heading is hidden when none of its trips match
+  document.querySelectorAll('#rows .gh').forEach(h => {
+    let n = h.nextElementSibling, any = false;
+    while (n && !n.classList.contains('gh')) { if (!n.classList.contains('mx')) any = true; n = n.nextElementSibling; }
+    h.classList.toggle('mx', on && !any);
+  });
+  document.querySelectorAll('#rows .gh').forEach(h => h.classList.remove('first'));
+  document.querySelector('#rows .gh:not(.mx)')?.classList.add('first');
+  // when nothing matches, say so in the chart instead of leaving it empty
+  document.getElementById('mpNone')?.remove();
+  if (!any) document.getElementById('rows').insertAdjacentHTML('beforeend', `<div class="mpn" id="mpNone">No trips ${PEAK_ONLY ? 'in peak season' : 'in season'} in ${monthsText()}</div>`);
+  document.getElementById('mfTxt').textContent = on ? monthsText() + (PEAK_ONLY ? ' · peak' : '') : 'Any month';
+  document.querySelectorAll('.mpk button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p === '1') === PEAK_ONLY));
+  document.getElementById('mfBtn').classList.toggle('on', on);
+  document.getElementById('mpClear').hidden = !on;
+  // picked months that touch read as one range in the grid (square inner corners), like a date picker
+  document.querySelectorAll('.pm').forEach(b => { const m = +b.dataset.m;
+    b.classList.toggle('jl', PICK.has(m) && PICK.has(m - 1) && m % 4 !== 0);
+    b.classList.toggle('jr', PICK.has(m) && PICK.has(m + 1) && m % 4 !== 3); });
 }
 
 window.addEventListener('resize', () => document.querySelectorAll('.r.open').forEach(r => setOpen(r, true)));
