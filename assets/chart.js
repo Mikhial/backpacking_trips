@@ -251,9 +251,16 @@ function wire() {
 }
 
 /* Month filter (Seasons page): one button in the page heading opens a small month grid, like a date picker.
-   Click months, or drag across several. Only trips with a season in any picked month are listed;
+   One run of months (Dec–Feb counts): drag across months, or click the first month, then the last.
+   Only trips with a season in any picked month are listed;
    shoulder-only ones are a little faded. */
 const PICK = new Set();
+let RUN = null; // the picked run: {s: first month, n: how many}; PICK holds its months
+function pickRun(r) { RUN = r; PICK.clear(); if (r) for (let i = 0; i < r.n; i++) PICK.add((r.s + i) % 12); applyPick(); }
+// the run from a to b the short way round (Dec then Feb = Dec–Feb; Jun then Mar = Mar–Jun)
+const shortRun = (a, b) => { const f = (b - a + 12) % 12; return f <= 6 ? { s: a, n: f + 1 } : { s: b, n: 12 - f + 1 }; };
+// a click: with one month picked, another month ends the run there (clicking it again clears); otherwise it starts a new run
+const clickMonth = m => !RUN || RUN.n > 1 ? pickRun({ s: m, n: 1 }) : RUN.s === m ? pickRun(null) : pickRun(shortRun(RUN.s, m));
 function pickerHTML() {
   document.querySelector('.mf')?.remove();
   let cells = '';
@@ -269,18 +276,18 @@ function pickerHTML() {
   btn.addEventListener('click', () => openPop(pop.hidden));
   document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) openPop(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { openPop(false); btn.focus(); } });
-  let drag = null; // {from, on, was}: start month, whether the drag adds or removes, the picks before it
-  const set = (m, on) => on ? PICK.add(m) : PICK.delete(m);
+  // a drag picks the months it crosses, in grid order, replacing what was picked; a press without moving is a click
+  let drag = null; // {from, moved}
   pop.querySelectorAll('.pm').forEach(b => {
     const m = +b.dataset.m;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); drag = { from: m, on: !PICK.has(m), was: new Set(PICK) }; set(m, drag.on); applyPick(); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); drag = { from: m, moved: false }; });
     b.addEventListener('pointerenter', () => {
-      if (!drag) return;
-      PICK.clear(); drag.was.forEach(x => PICK.add(x));
-      for (let i = Math.min(drag.from, m); i <= Math.max(drag.from, m); i++) set(i, drag.on);
-      applyPick();
+      if (!drag || (!drag.moved && m === drag.from)) return;
+      drag.moved = true;
+      pickRun({ s: Math.min(drag.from, m), n: Math.abs(m - drag.from) + 1 });
     });
-    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(m, !PICK.has(m)); applyPick(); } });
+    b.addEventListener('pointerup', () => { if (drag && !drag.moved && m === drag.from) clickMonth(m); });
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickMonth(m); } });
   });
   // touch: pointerenter doesn't fire on other buttons while the finger is down, so find the month under it
   pop.addEventListener('pointermove', e => {
@@ -288,19 +295,15 @@ function pickerHTML() {
     document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm')?.dispatchEvent(new PointerEvent('pointerenter'));
   });
   window.addEventListener('pointerup', () => drag = null);
-  document.getElementById('mpClear').addEventListener('click', () => { PICK.clear(); applyPick(); });
+  document.getElementById('mpClear').addEventListener('click', () => pickRun(null));
   applyPick();
 }
 function matchOf(t) {
   const hit = t.seasons.filter(s => [...PICK].some(m => s.a < m + 1 && s.b > m));
   return hit.some(s => s.type === 'peak') ? 'peak' : hit.length ? 'shoulder' : null;
 }
-// "Jun", "Jun–Aug", "Jan, Jun–Jul"
-function monthsText() {
-  const ms = [...PICK].sort((a, b) => a - b), out = [];
-  ms.forEach(m => { const last = out[out.length - 1]; if (last && last[1] === m - 1) last[1] = m; else out.push([m, m]); });
-  return out.map(([a, b]) => a === b ? MN[a] : MN[a] + '–' + MN[b]).join(', ');
-}
+// "Jun", "Jun–Aug", "Dec–Feb"
+const monthsText = () => !RUN ? '' : RUN.n === 1 ? MN[RUN.s] : RUN.n === 12 ? 'All year' : MN[RUN.s] + '–' + MN[(RUN.s + RUN.n - 1) % 12];
 function applyPick() {
   const on = PICK.size > 0;
   document.querySelectorAll('.pm').forEach(b => { const p = PICK.has(+b.dataset.m); b.classList.toggle('on', p); b.setAttribute('aria-pressed', p); });
