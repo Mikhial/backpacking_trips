@@ -200,9 +200,9 @@ table.trips tr.grp td { background: var(--surface-hi); font-size: 11px; font-wei
   .mf .mfb.on { border-color: var(--fix); color: var(--fix); font-weight: 600; }
   .mf .mpx { font-size: 13px; padding: 5px 4px; margin-left: 6px; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
   .mf .mpx:hover { color: var(--fg); }
-  .mpop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 10px; width: 232px; }
+  .mpop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 10px; width: 252px; }
   .mpk { display: flex; margin-bottom: 10px; }
-  .mpk button { flex: 1; font-size: 12px; padding: 4px 6px; border-radius: 0; }
+  .mpk button { flex: 1; font-size: 12px; padding: 4px 6px; border-radius: 0; white-space: nowrap; }
   .mpk button:first-child { border-radius: 6px 0 0 6px; } .mpk button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
   .mpk button[aria-pressed="true"] { background: var(--fix); border-color: var(--fix); color: var(--surface); font-weight: 600; }
   .pmg { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 4px; }
