@@ -263,7 +263,7 @@ function pickerHTML() {
     `<div class="mf"><span class="mfo" id="mpOut"></span><div class="mfw">` +
     `<button type="button" class="mfb" id="mfBtn" aria-haspopup="true" aria-expanded="false"><span id="mfTxt">Any month</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>` +
     `<button type="button" class="mpx" id="mpClear" hidden>Clear</button>` +
-    `<div class="mpop" id="mfPop" hidden><div class="pmg">${cells}</div><div class="mph"><span>Click months, or drag across several</span><button type="button" class="mpc" id="mpClear2" disabled>Clear</button></div></div></div></div>`);
+    `<div class="mpop" id="mfPop" hidden><div class="pmg">${cells}</div></div></div></div>`);
   const btn = document.getElementById('mfBtn'), pop = document.getElementById('mfPop'), wrap = document.querySelector('.mfw');
   const openPop = on => { pop.hidden = !on; btn.setAttribute('aria-expanded', on); };
   btn.addEventListener('click', () => openPop(pop.hidden));
@@ -288,7 +288,7 @@ function pickerHTML() {
     document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm')?.dispatchEvent(new PointerEvent('pointerenter'));
   });
   window.addEventListener('pointerup', () => drag = null);
-  ['mpClear', 'mpClear2'].forEach(id => document.getElementById(id).addEventListener('click', () => { PICK.clear(); applyPick(); }));
+  document.getElementById('mpClear').addEventListener('click', () => { PICK.clear(); applyPick(); });
   applyPick();
 }
 function matchOf(t) {
@@ -323,7 +323,6 @@ function applyPick() {
   document.getElementById('mfTxt').textContent = on ? monthsText() : 'Any month';
   document.getElementById('mfBtn').classList.toggle('on', on);
   document.getElementById('mpClear').hidden = !on;
-  document.getElementById('mpClear2').disabled = !on;
   // picked months that touch read as one range in the grid (square inner corners), like a date picker
   document.querySelectorAll('.pm').forEach(b => { const m = +b.dataset.m;
     b.classList.toggle('jl', PICK.has(m) && PICK.has(m - 1) && m % 4 !== 0);
