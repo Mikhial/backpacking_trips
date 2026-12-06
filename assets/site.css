@@ -206,6 +206,7 @@ table.trips tr.grp td { background: var(--surface-hi); font-size: 11px; font-wei
   .mpop .pm:hover { background: var(--btn-hover); }
   .mpop .pm.on { background: var(--fix); color: var(--surface); font-weight: 600; }
   .mpop .pm.jl { border-top-left-radius: 0; border-bottom-left-radius: 0; } .mpop .pm.jr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .mpn { padding: 16px 4px; color: var(--muted); }
   .mc { position: absolute; top: 0; bottom: 0; background: var(--fix); opacity: 0; pointer-events: none; transition: opacity .15s; }
   .mc.on { opacity: .09; }
   .r { transition: height .18s ease, background .18s ease, opacity .15s; }

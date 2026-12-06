@@ -267,7 +267,7 @@ function pickerHTML() {
   for (let m = 0; m < 12; m++) cells += `<button type="button" class="pm" data-m="${m}" aria-pressed="false">${MN[m]}</button>`;
   const host = document.querySelector('.pagehead') || document.querySelector('.chart-card');
   host.insertAdjacentHTML(host.classList.contains('pagehead') ? 'beforeend' : 'beforebegin',
-    `<div class="mf"><span class="mfo" id="mpOut"></span><div class="mfw">` +
+    `<div class="mf"><div class="mfw">` +
     `<button type="button" class="mfb" id="mfBtn" aria-haspopup="true" aria-expanded="false"><span id="mfTxt">Any month</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>` +
     `<button type="button" class="mpx" id="mpClear" hidden>Clear</button>` +
     `<div class="mpop" id="mfPop" hidden><div class="pmg">${cells}</div></div></div></div>`);
@@ -295,7 +295,7 @@ function pickerHTML() {
     document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm')?.dispatchEvent(new PointerEvent('pointerenter'));
   });
   window.addEventListener('pointerup', () => drag = null);
-  document.getElementById('mpClear').addEventListener('click', () => pickRun(null));
+  document.getElementById('mpClear').addEventListener('click', () => { pickRun(null); openPop(false); });
   applyPick();
 }
 function matchOf(t) {
@@ -308,10 +308,10 @@ function applyPick() {
   const on = PICK.size > 0;
   document.querySelectorAll('.pm').forEach(b => { const p = PICK.has(+b.dataset.m); b.classList.toggle('on', p); b.setAttribute('aria-pressed', p); });
   document.querySelectorAll('.mc').forEach(c => c.classList.toggle('on', PICK.has(+c.dataset.m)));
-  let peak = 0, sh = 0;
+  let any = false;
   document.querySelectorAll('#rows .r').forEach(row => {
     const k = on ? matchOf(TRIPS[+row.dataset.r]) : 'peak';
-    if (on) k === 'peak' ? peak++ : k === 'shoulder' ? sh++ : 0;
+    if (k) any = true;
     row.classList.toggle('mx', !k); row.classList.toggle('msh', k === 'shoulder');
   });
   // an area heading is hidden when none of its trips match
@@ -322,7 +322,9 @@ function applyPick() {
   });
   document.querySelectorAll('#rows .gh').forEach(h => h.classList.remove('first'));
   document.querySelector('#rows .gh:not(.mx)')?.classList.add('first');
-  document.getElementById('mpOut').textContent = !on ? '' : peak + sh ? `${peak} peak${sh ? `, ${sh} shoulder` : ''}` : 'No trips in season';
+  // when nothing matches, say so in the chart instead of leaving it empty
+  document.getElementById('mpNone')?.remove();
+  if (!any) document.getElementById('rows').insertAdjacentHTML('beforeend', `<div class="mpn" id="mpNone">No trips in season in ${monthsText()}</div>`);
   document.getElementById('mfTxt').textContent = on ? monthsText() : 'Any month';
   document.getElementById('mfBtn').classList.toggle('on', on);
   document.getElementById('mpClear').hidden = !on;
