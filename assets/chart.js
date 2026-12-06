@@ -255,6 +255,7 @@ function wire() {
    Only trips with a season in any picked month are listed;
    shoulder-only ones are a little faded. */
 const PICK = new Set();
+let PEAK_ONLY = false; // the grid's "Peak only" choice: hide trips that are only in shoulder season then
 let RUN = null; // the picked run: {s: first month, n: how many}; PICK holds its months
 function pickRun(r) { RUN = r; PICK.clear(); if (r) for (let i = 0; i < r.n; i++) PICK.add((r.s + i) % 12); applyPick(); }
 // the run from a to b the short way round (Dec then Feb = Dec–Feb; Jun then Mar = Mar–Jun)
@@ -270,8 +271,11 @@ function pickerHTML() {
     `<div class="mf"><div class="mfw">` +
     `<button type="button" class="mfb" id="mfBtn" aria-haspopup="true" aria-expanded="false"><span id="mfTxt">Any month</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>` +
     `<button type="button" class="mpx" id="mpClear" hidden>Clear</button>` +
-    `<div class="mpop" id="mfPop" hidden><div class="pmg">${cells}</div></div></div></div>`);
+    `<div class="mpop" id="mfPop" hidden><div class="mpk" role="group" aria-label="Which seasons count">` +
+    `<button type="button" data-p="0" aria-pressed="true">Peak + shoulder</button><button type="button" data-p="1" aria-pressed="false">Peak only</button></div>` +
+    `<div class="pmg">${cells}</div></div></div></div>`);
   const btn = document.getElementById('mfBtn'), pop = document.getElementById('mfPop'), wrap = document.querySelector('.mfw');
+  pop.querySelectorAll('.mpk button').forEach(b => b.addEventListener('click', () => { PEAK_ONLY = b.dataset.p === '1'; applyPick(); }));
   const openPop = on => { pop.hidden = !on; btn.setAttribute('aria-expanded', on); };
   btn.addEventListener('click', () => openPop(pop.hidden));
   document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) openPop(false); });
@@ -310,7 +314,8 @@ function applyPick() {
   document.querySelectorAll('.mc').forEach(c => c.classList.toggle('on', PICK.has(+c.dataset.m)));
   let any = false;
   document.querySelectorAll('#rows .r').forEach(row => {
-    const k = on ? matchOf(TRIPS[+row.dataset.r]) : 'peak';
+    let k = on ? matchOf(TRIPS[+row.dataset.r]) : 'peak';
+    if (PEAK_ONLY && k === 'shoulder') k = null;
     if (k) any = true;
     row.classList.toggle('mx', !k); row.classList.toggle('msh', k === 'shoulder');
   });
@@ -324,8 +329,9 @@ function applyPick() {
   document.querySelector('#rows .gh:not(.mx)')?.classList.add('first');
   // when nothing matches, say so in the chart instead of leaving it empty
   document.getElementById('mpNone')?.remove();
-  if (!any) document.getElementById('rows').insertAdjacentHTML('beforeend', `<div class="mpn" id="mpNone">No trips in season in ${monthsText()}</div>`);
-  document.getElementById('mfTxt').textContent = on ? monthsText() : 'Any month';
+  if (!any) document.getElementById('rows').insertAdjacentHTML('beforeend', `<div class="mpn" id="mpNone">No trips ${PEAK_ONLY ? 'in peak season' : 'in season'} in ${monthsText()}</div>`);
+  document.getElementById('mfTxt').textContent = on ? monthsText() + (PEAK_ONLY ? ' · peak' : '') : 'Any month';
+  document.querySelectorAll('.mpk button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p === '1') === PEAK_ONLY));
   document.getElementById('mfBtn').classList.toggle('on', on);
   document.getElementById('mpClear').hidden = !on;
   // picked months that touch read as one range in the grid (square inner corners), like a date picker
